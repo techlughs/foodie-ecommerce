@@ -51,8 +51,24 @@ public class User {
     @Column(name = "visa_last4", length = 10)
     private String visaLast4;
 
-    @Column(name = "created_at", insertable = false, updatable = false)
+    @Column(name = "city", length = 80)
+    private String city = "Nairobi";
+
+    @Column(name = "preferred_category", length = 80)
+    private String preferredCategory = "Grills & Mains";
+
+    @Column(name = "total_devices_registered")
+    private Integer totalDevicesRegistered = 1;
+
+    @Column(name = "created_at")
     private LocalDateTime createdAt;
+
+    @jakarta.persistence.PrePersist
+    protected void onCreate() {
+        if (this.createdAt == null) {
+            this.createdAt = LocalDateTime.now();
+        }
+    }
 
     public User(Long id, String fullName, String email, String passwordHash, String role, String activeRetentionOffer, LocalDateTime createdAt) {
         this.id = id;

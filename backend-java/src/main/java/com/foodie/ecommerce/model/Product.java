@@ -27,5 +27,9 @@ public class Product {
     private String imageUrl;
     private List<String> ingredients;
     private Map<String, Object> nutritionalInfo;
+    private Integer stockQuantity = 25;
+    private Double rating = 0.0;
+    private Integer reviewCount = 0;
+    private Map<String, String> specifications;
     private boolean available = true;
 }

@@ -361,7 +361,7 @@
         <div class="card-header bg-transparent border-0 pt-4 px-4 d-flex flex-wrap justify-content-between align-items-center gap-2">
             <div>
                 <h5 class="section-heading mb-0">Menu Catalog & Dish Editor</h5>
-                <small class="text-secondary">Update dish names, categories, descriptions, ingredients, prices, and photos</small>
+                <small class="text-secondary">Add dishes, manage stock, and update dish names, categories, descriptions, ingredients, prices, and photos</small>
             </div>
             <div class="d-flex flex-wrap align-items-center gap-2">
                 <input type="search" id="adminCatalogSearch" class="form-control form-control-sm form-control-dark rounded-2 px-3" style="width: 210px;"
@@ -382,7 +382,7 @@
                             <th>Dish & Category</th>
                             <th>Description & Ingredients</th>
                             <th>Dish Image</th>
-                            <th>Price (KES)</th>
+                            <th>Price & Stock</th>
                             <th class="text-end">Actions</th>
                         </tr>
                     </thead>
@@ -432,8 +432,13 @@
                                 </button>
                             </td>
                             <td>
-                                <input type="number" class="form-control form-control-sm form-control-dark" style="width:92px;"
-                                       th:id="'price-' + ${p.id}" th:value="${p.price}">
+                                <div class="d-flex flex-column gap-1" style="width:96px;">
+                                    <input type="number" class="form-control form-control-sm form-control-dark"
+                                           th:id="'price-' + ${p.id}" th:value="${p.price}" title="Price (KES)">
+                                    <input type="number" min="0" class="form-control form-control-sm form-control-dark"
+                                           th:id="'stock-' + ${p.id}" th:value="${p.stockQuantity != null ? p.stockQuantity : 25}"
+                                           placeholder="Stock" title="Available portions">
+                                </div>
                             </td>
                             <td class="text-end text-nowrap">
                                 <div class="d-inline-flex align-items-center gap-3">
@@ -765,7 +770,7 @@
                     <div class="col-6"><div class="p-3 rounded-3" style="background: var(--surface-input); border: 1px solid var(--border-muted);"><small class="text-secondary d-block">Recommender Precision@3</small><span class="fs-5 fw-bold" style="color: var(--gold-accent);" th:text="${modelMetrics != null ? modelMetrics['recommender_precision_at_3'] + '%' : '86.7%'}">86.7%</span></div></div>
                 </div>
                 <div class="d-flex align-items-center gap-2 small mt-1">
-                    <span th:style="${mlOnline} ? 'width:7px;height:7px;border-radius:50%;background:var(--bs-warning,#ffc107);display:inline-block;' : 'width:7px;height:7px;border-radius:50%;background:#8c8275;display:inline-block;'"></span>
+                    <span th:style="${mlOnline} ? 'color:var(--bs-warning,#ffc107);font-weight:700;line-height:1;' : 'color:#8c8275;font-weight:700;line-height:1;'">-</span>
                     <span th:if="${mlOnline}" style="color:var(--bs-warning,#ffc107);font-weight:600;letter-spacing:0.04em;">ML Service Connected</span>
                     <span th:unless="${mlOnline}" class="text-secondary fw-semibold" style="letter-spacing:0.04em;">Fallback Scoring Active</span>
                 </div>
@@ -822,7 +827,10 @@
                         <option value="Grills & Mains">Grills & Mains</option><option value="Swahili Classics">Swahili Classics</option><option value="Coastal & Lake">Coastal & Lake</option><option value="Street Favorites">Street Favorites</option><option value="Drinks & Desserts">Drinks & Desserts</option>
                     </select>
                 </div>
-                <div class="mb-2"><label class="form-label small text-secondary">Price (KES)</label><input type="number" id="newProdPrice" class="form-control form-control-dark" value="550"></div>
+                <div class="row g-2 mb-2">
+                    <div class="col-6"><label class="form-label small text-secondary">Price (KES)</label><input type="number" id="newProdPrice" class="form-control form-control-dark" value="550"></div>
+                    <div class="col-6"><label class="form-label small text-secondary">Stock Portions</label><input type="number" id="newProdStock" class="form-control form-control-dark" value="25" min="0"></div>
+                </div>
                 <div class="mb-2"><label class="form-label small text-secondary">Description</label><textarea rows="2" id="newProdDesc" class="form-control form-control-dark" placeholder="Rich coastal coconut curry with fresh herbs"></textarea></div>
                 <div class="mb-2"><label class="form-label small text-secondary">Ingredients (comma-separated)</label><input type="text" id="newProdIng" class="form-control form-control-dark" placeholder="Red Snapper, Coconut Milk, Turmeric, Cilantro"></div>
                 <div class="row g-2 mb-2">
@@ -1059,8 +1067,15 @@
                 </button>
             </td>
             <td>
-                <input type="number" class="form-control form-control-sm form-control-dark" style="width:92px;"
-                       id="price-${id}" value="${price}">
+                <div class="d-flex flex-column gap-1" style="width:98px;">
+                    <input type="number" class="form-control form-control-sm form-control-dark"
+                           id="price-${id}" value="${price}" title="Price (KES)">
+                    <div class="input-group input-group-sm">
+                        <span class="input-group-text bg-dark border-secondary text-secondary px-1" style="font-size:0.68rem;">Qty</span>
+                        <input type="number" min="0" class="form-control form-control-sm form-control-dark px-1"
+                               id="stock-${id}" value="${p.stockQuantity != null ? p.stockQuantity : 25}" title="Available Stock">
+                    </div>
+                </div>
             </td>
             <td class="text-end text-nowrap">
                 <div class="d-inline-flex align-items-center gap-3">
@@ -1098,6 +1113,7 @@
             name: document.getElementById('newProdName').value,
             category: document.getElementById('newProdCat').value,
             price: document.getElementById('newProdPrice').value,
+            stockQuantity: document.getElementById('newProdStock') ? document.getElementById('newProdStock').value : 25,
             description: document.getElementById('newProdDesc').value,
             ingredients: document.getElementById('newProdIng').value,
             calories: document.getElementById('newProdKcal').value,
@@ -1152,12 +1168,14 @@
         const description = document.getElementById(`desc-${id}`).value;
         const ingredients = document.getElementById(`ing-${id}`).value;
         const price = document.getElementById(`price-${id}`).value;
+        const stockEl = document.getElementById(`stock-${id}`);
+        const stockQuantity = stockEl ? stockEl.value : 25;
         const fileInput = document.getElementById(`file-${id}`);
         const hasFile = fileInput && fileInput.files && fileInput.files[0];
 
         const res = await fetch(`/api/portal/admin/products/${id}`, {
             method: 'PUT', headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ name, category, description, ingredients, price })
+            body: JSON.stringify({ name, category, description, ingredients, price, stockQuantity })
         });
         if (!res.ok) return;
 
@@ -1747,6 +1765,15 @@ nav.studio-navbar button[title="Sign Out"]:hover {
                     window.applyAdminSectionPagination('churn');
                 }
             }
+
+            if (data.productStocks && typeof data.productStocks === 'object') {
+                Object.entries(data.productStocks).forEach(([pid, qty]) => {
+                    const stockInput = document.getElementById(`stock-${pid}`);
+                    if (stockInput && document.activeElement !== stockInput) {
+                        stockInput.value = qty;
+                    }
+                });
+            }
         } catch (e) {
             console.error(e);
         }
@@ -1761,3 +1788,4 @@ nav.studio-navbar button[title="Sign Out"]:hover {
 </script>
 </body>
 </html>
+

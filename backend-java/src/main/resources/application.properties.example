@@ -1,4 +1,4 @@
-# Server Port
+﻿# Server Port
 server.port=8080
 
 # MySQL Transactional Database Config
@@ -19,3 +19,6 @@ spring.jpa.open-in-view=false
 spring.datasource.hikari.maximum-pool-size=25
 spring.datasource.hikari.minimum-idle=5
 spring.datasource.hikari.connection-timeout=10000
+
+ml.service.token=foodie-internal-ml-key-2026
+

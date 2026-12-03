@@ -3,8 +3,8 @@ package com.foodie.ecommerce.service;
 import com.foodie.ecommerce.dto.ChurnPredictionResponse;
 import com.foodie.ecommerce.dto.RecommendationResponse;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Service;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
+import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
 
 import java.util.List;
@@ -12,6 +12,9 @@ import java.util.Map;
 
 @Service
 public class AiIntegrationService {
+
+    private static final double HIGH_CHURN_THRESHOLD = 0.70;
+    private static final double MEDIUM_CHURN_THRESHOLD = 0.40;
 
     private final RestClient restClient;
 
@@ -27,10 +30,17 @@ public class AiIntegrationService {
 
     public boolean isMlServiceOnline() {
         try {
-            restClient.get().uri("/docs").retrieve().toBodilessEntity();
+            restClient.get().uri("/").retrieve().toBodilessEntity();
             return true;
         } catch (Exception ex) {
             return false;
+        }
+    }
+
+    public void triggerMlSync() {
+        try {
+            restClient.post().uri("/sync").retrieve().toBodilessEntity();
+        } catch (Exception ignored) {
         }
     }
 
@@ -57,7 +67,7 @@ public class AiIntegrationService {
             double avgOrderValueKes,
             double cartAbandonmentRate) {
         if (totalOrders == 0) {
-            return new ChurnPredictionResponse(userId, 0.15, "Low", "Welcome Onboarding Offer");
+            return formatChurnTier(userId, 0.15, 0);
         }
         try {
             Map<String, Object> payload = Map.of(
@@ -76,12 +86,7 @@ public class AiIntegrationService {
         } catch (Exception ex) {
             double score = daysSinceLastOrder >= 21 ? 0.76
                     : (daysSinceLastOrder >= 10 || ordersLast30d <= 1 ? 0.46 : 0.18);
-            if (score >= 0.70) {
-                return new ChurnPredictionResponse(userId, score, "High", "20% Comeback Voucher + Free Delivery");
-            } else if (score >= 0.40) {
-                return new ChurnPredictionResponse(userId, score, "Medium", "10% Loyalty Discount on Next Order");
-            }
-            return new ChurnPredictionResponse(userId, score, "Low", "Complimentary Kenyan Masala Chai Pot");
+            return formatChurnTier(userId, score, totalOrders);
         }
     }
 
@@ -93,13 +98,27 @@ public class AiIntegrationService {
                     .body(ChurnPredictionResponse.class);
         } catch (Exception ex) {
             int bucket = (int) (Math.abs(userId) % 4);
-            return switch (bucket) {
-                case 1 -> new ChurnPredictionResponse(userId, 0.14, "Low", "Complimentary Masala Chai on next order");
-                case 2 -> new ChurnPredictionResponse(userId, 0.78, "High", "25% Nyama Choma Voucher + Free Delivery");
-                case 3 -> new ChurnPredictionResponse(userId, 0.48, "Medium", "15% Coastal Pilau Weekend Bundle Offer");
-                default -> new ChurnPredictionResponse(userId, 0.22, "Low", "Double Foodie Points on next order");
+            double score = switch (bucket) {
+                case 2 -> 0.78;
+                case 3 -> 0.48;
+                case 1 -> 0.14;
+                default -> 0.22;
             };
+            return formatChurnTier(userId, score, 1);
         }
+    }
+
+    private ChurnPredictionResponse formatChurnTier(Long userId, double score, int totalOrders) {
+        if (totalOrders == 0) {
+            return new ChurnPredictionResponse(userId, 0.15, "Low", "Welcome Onboarding Offer");
+        }
+        if (score >= HIGH_CHURN_THRESHOLD) {
+            return new ChurnPredictionResponse(userId, score, "High", "20% Comeback Voucher + Free Delivery");
+        }
+        if (score >= MEDIUM_CHURN_THRESHOLD) {
+            return new ChurnPredictionResponse(userId, score, "Medium", "10% Loyalty Discount on Next Order");
+        }
+        return new ChurnPredictionResponse(userId, score, "Low", "Complimentary Kenyan Masala Chai Pot");
     }
 
     @SuppressWarnings("unchecked")

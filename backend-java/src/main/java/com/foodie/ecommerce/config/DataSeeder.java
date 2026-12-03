@@ -70,6 +70,10 @@ public class DataSeeder implements CommandLineRunner {
                 .map(User::getId)
                 .collect(Collectors.toSet());
 
+        orderRepository.findAll().stream()
+                .filter(ord -> ord.getUserId() == null || !validCustomerIds.contains(ord.getUserId()))
+                .forEach(orderRepository::delete);
+
         clickstreamRepository.findAll().stream()
                 .filter(log -> log.getUserId() == null || !validCustomerIds.contains(log.getUserId()))
                 .forEach(clickstreamRepository::delete);
@@ -114,6 +118,14 @@ public class DataSeeder implements CommandLineRunner {
         p.setImageUrl(imageUrl);
         p.setIngredients(ingredients);
         p.setNutritionalInfo(Map.of("calories", calories, "protein", protein));
+        p.setStockQuantity(25);
+        p.setRating(0.0);
+        p.setReviewCount(28);
+        p.setSpecifications(Map.of(
+                "prepTime", "20-30 mins",
+                "spiceLevel", "Medium Swahili Spice",
+                "servingSize", "1 Full Portion"
+        ));
         return p;
     }
 

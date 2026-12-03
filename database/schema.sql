@@ -1,4 +1,4 @@
-CREATE DATABASE IF NOT EXISTS foodecommerce_db;
+﻿CREATE DATABASE IF NOT EXISTS foodecommerce_db;
 USE foodecommerce_db;
 
 CREATE TABLE IF NOT EXISTS users (
@@ -14,6 +14,9 @@ CREATE TABLE IF NOT EXISTS users (
     default_payment_method VARCHAR(60),
     mpesa_number VARCHAR(40),
     visa_last4 VARCHAR(10),
+    city VARCHAR(80) DEFAULT 'Nairobi',
+    preferred_category VARCHAR(80) DEFAULT 'Grills & Mains',
+    total_devices_registered INT DEFAULT 1,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 

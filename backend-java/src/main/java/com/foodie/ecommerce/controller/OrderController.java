@@ -1,8 +1,12 @@
 package com.foodie.ecommerce.controller;
 
+import com.foodie.ecommerce.config.AdminAuthInterceptor;
 import com.foodie.ecommerce.dto.OrderRequest;
 import com.foodie.ecommerce.model.*;
 import com.foodie.ecommerce.repository.*;
+import com.foodie.ecommerce.service.AdminAnalyticsService;
+import com.foodie.ecommerce.service.AiIntegrationService;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.ResponseEntity;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
@@ -22,15 +26,24 @@ public class OrderController {
     private final ProductRepository productRepository;
     private final UserRepository userRepository;
     private final ClickstreamRepository clickstreamRepository;
+    private final AdminAuthInterceptor adminAuthInterceptor;
+    private final AdminAnalyticsService adminAnalyticsService;
+    private final AiIntegrationService aiIntegrationService;
 
     public OrderController(OrderRepository orderRepository,
                            ProductRepository productRepository,
                            UserRepository userRepository,
-                           ClickstreamRepository clickstreamRepository) {
+                           ClickstreamRepository clickstreamRepository,
+                           AdminAuthInterceptor adminAuthInterceptor,
+                           AdminAnalyticsService adminAnalyticsService,
+                           AiIntegrationService aiIntegrationService) {
         this.orderRepository = orderRepository;
         this.productRepository = productRepository;
         this.userRepository = userRepository;
         this.clickstreamRepository = clickstreamRepository;
+        this.adminAuthInterceptor = adminAuthInterceptor;
+        this.adminAnalyticsService = adminAnalyticsService;
+        this.aiIntegrationService = aiIntegrationService;
     }
 
     @GetMapping
@@ -43,9 +56,13 @@ public class OrderController {
 
     @PostMapping
     @Transactional
-    public ResponseEntity<?> createOrder(@RequestBody OrderRequest request) {
+    public ResponseEntity<?> createOrder(@RequestBody OrderRequest request, HttpServletRequest httpRequest) {
         if (request.getUserId() == null || request.getUserId() <= 0 || request.getItems() == null || request.getItems().isEmpty()) {
             return ResponseEntity.badRequest().body("Please sign in and select at least one dish for your tasting tray.");
+        }
+        User current = adminAuthInterceptor.resolveAuthenticatedUser(httpRequest);
+        if (current != null && !adminAnalyticsService.isAdmin(current) && !request.getUserId().equals(current.getId())) {
+            return ResponseEntity.status(403).body("Session user mismatch on order placement.");
         }
         if (request.getDeliveryAddress() == null || request.getDeliveryAddress().trim().isEmpty()) {
             return ResponseEntity.badRequest().body("Please specify your Nairobi residence, office, or drop-off point.");
@@ -81,6 +98,10 @@ public class OrderController {
             if (product.getName() != null && product.getName().toLowerCase().contains("nyama choma")) {
                 nyamaChomaSubtotal = nyamaChomaSubtotal.add(lineTotal);
             }
+
+            int currentStock = product.getStockQuantity() != null ? product.getStockQuantity() : 0;
+            product.setAvailable(currentStock > 0);
+            productRepository.save(product);
 
             OrderItem item = new OrderItem();
             item.setOrder(order);
@@ -163,12 +184,20 @@ public class OrderController {
             String dishName = productRepository.findById(savedItem.getProductId()).map(Product::getName).orElse("Signature Dish");
             clickstreamRepository.save(new ClickstreamLog(null, savedOrder.getUserId(), savedItem.getProductId(), dishName, "PURCHASE", java.time.LocalDateTime.now()));
         }
+        aiIntegrationService.triggerMlSync();
         return ResponseEntity.ok(savedOrder);
     }
 
     @GetMapping("/user/{userId}")
-    public List<Order> getOrdersByUser(@PathVariable Long userId) {
-        return orderRepository.findByUserIdOrderByCreatedAtDesc(userId);
+    public ResponseEntity<?> getOrdersByUser(@PathVariable Long userId, HttpServletRequest httpRequest) {
+        if (userId == null || userId <= 0) {
+            return ResponseEntity.ok(List.of());
+        }
+        User current = adminAuthInterceptor.resolveAuthenticatedUser(httpRequest);
+        if (current == null || (!adminAnalyticsService.isAdmin(current) && !userId.equals(current.getId()))) {
+            return ResponseEntity.status(403).body(List.of());
+        }
+        return ResponseEntity.ok(orderRepository.findByUserIdOrderByCreatedAtDesc(userId));
     }
 
     @PostMapping("/{orderId}/confirm-delivery")
@@ -187,8 +216,10 @@ public class OrderController {
             return ResponseEntity.ok(Map.of(
                     "order", saved,
                     "bothConfirmed", "TABLE_SERVED".equalsIgnoreCase(saved.getStatus()),
-                    "thankYouMessage", "Karibu Tena — Thank you for dining with Foodie. Both concierge arrival and your table receipt are confirmed."
+                    "thankYouMessage", "Karibu Tena â€” Thank you for dining with Foodie. Both concierge arrival and your table receipt are confirmed."
             ));
         }).orElse(ResponseEntity.notFound().build());
     }
 }
+
+

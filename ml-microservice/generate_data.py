@@ -10,16 +10,16 @@ np.random.seed(42)
 os.makedirs("data", exist_ok=True)
 
 PRODUCTS = [
-    {"name": "Swahili Beef Pilau", "category": "Main Course", "price": 400.0, "tags": "beef rice spiced savory main"},
-    {"name": "Grilled Tilapia & Ugali", "category": "Main Course", "price": 600.0, "tags": "fish grilled tilapia ugali healthy main"},
-    {"name": "Fresh Mango Passion Smoothie", "category": "Beverages", "price": 250.0, "tags": "mango passion fruit cold sweet drink"},
-    {"name": "Nyama Choma Platter", "category": "Main Course", "price": 850.0, "tags": "roasted beef grilled savory main"},
-    {"name": "Chicken Biryani", "category": "Main Course", "price": 500.0, "tags": "chicken rice spiced aromatic main"},
-    {"name": "Masala Chips", "category": "Sides", "price": 220.0, "tags": "potatoes spicy fries snack side"},
-    {"name": "Beef Samosa Trio", "category": "Sides", "price": 180.0, "tags": "beef pastry crispy snack side"},
-    {"name": "Tamarind Juice (Ukwaju)", "category": "Beverages", "price": 150.0, "tags": "tamarind tangy cold refreshing drink"},
-    {"name": "Kenyan Masala Chai", "category": "Beverages", "price": 120.0, "tags": "tea spiced hot milk drink"},
-    {"name": "Coconut Mahamri & Dip", "category": "Desserts", "price": 200.0, "tags": "coconut sweet pastry dessert"},
+    {"name": "Swahili Beef Pilau", "category": "Main Course", "price": 400.0, "tags": "kenyan main dish beef rice spiced savory"},
+    {"name": "Grilled Tilapia & Ugali", "category": "Main Course", "price": 600.0, "tags": "kenyan main dish fish grilled tilapia ugali"},
+    {"name": "Fresh Mango Passion Smoothie", "category": "Beverages", "price": 250.0, "tags": "kenyan refreshing beverage mango passion fruit cold sweet"},
+    {"name": "Nyama Choma Platter", "category": "Main Course", "price": 850.0, "tags": "kenyan main dish roasted beef grilled savory"},
+    {"name": "Chicken Biryani", "category": "Main Course", "price": 500.0, "tags": "kenyan main dish chicken rice spiced aromatic"},
+    {"name": "Masala Chips", "category": "Sides", "price": 220.0, "tags": "kenyan crispy snack side potatoes spicy fries"},
+    {"name": "Beef Samosa Trio", "category": "Sides", "price": 180.0, "tags": "kenyan crispy snack side beef pastry"},
+    {"name": "Tamarind Juice (Ukwaju)", "category": "Beverages", "price": 150.0, "tags": "kenyan refreshing beverage tamarind tangy cold"},
+    {"name": "Kenyan Masala Chai", "category": "Beverages", "price": 120.0, "tags": "kenyan refreshing beverage tea spiced hot milk"},
+    {"name": "Coconut Mahamri & Dip", "category": "Desserts", "price": 200.0, "tags": "kenyan sweet dessert coconut pastry"},
 ]
 
 EVENT_WEIGHTS = {"VIEW": 1, "CART": 3, "ORDER": 5}
@@ -93,3 +93,4 @@ churn_df.to_csv("data/user_metrics.csv", index=False)
 
 print(f"Generated {len(clickstream_df)} clickstream events -> data/clickstream.csv")
 print(f"Generated {len(churn_df)} user churn profiles -> data/user_metrics.csv")
+
