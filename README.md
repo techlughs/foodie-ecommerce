@@ -1,7 +1,52 @@
-﻿# Foodie eCommerce Platform
+# Foodie — Full-Stack Nairobi Food Delivery & ML Retention Platform
 
-Full-stack food ordering storefront, kitchen dispatch portal, and machine learning service built with Spring Boot 3 (Java 21), Thymeleaf, MySQL, MongoDB, and Python (FastAPI + scikit-learn). The platform models a Nairobi kitchen delivery service with polyglot persistence, live customer reviews, personalized recommendations, real-time order tracking, automated retention offers, and role-based access control.
+Full-stack food ordering storefront, kitchen dispatch portal, and machine learning service built with Spring Boot 4.1.2 (Java 21), Thymeleaf, MySQL, MongoDB, and Python (FastAPI + scikit-learn). The platform models a Nairobi kitchen delivery service with polyglot persistence, live customer reviews, personalized recommendations, real-time order tracking, automated retention offers, and role-based access control.
 
+![Foodie Storefront](docs/screenshots/storefront-main.png)
+
+---
+
+## Why I Built This
+
+Most student e-commerce projects stop at basic CRUD forms backed by a single database. I wanted to engineer a system that mirrors how real food-delivery platforms operate under the hood:
+
+- **Choosing the right database for each workload:** Transactional customer accounts, orders, and line items require strict relational integrity in **MySQL**, while variable dish attributes, nested customer reviews, and high-frequency behavioral clickstream events fit naturally in **MongoDB**.
+- **Closing the loop between user behavior and kitchen operations:** Instead of treating machine learning as a static notebook, I built a standalone **FastAPI + scikit-learn** microservice that ingests live clickstream events (`VIEW`, `ADD_TO_CART`, `PURCHASE`, `RECOMMENDATION_CLICK`) to serve personalized dish rankings and flag high-churn customers (`HIGH >= 0.70`, `MEDIUM >= 0.40`) so kitchen admins can dispatch targeted retention offers before a customer drops off.
+- **Security and data isolation:** Enforced session-based role-based access control (`ROLE_ADMIN`) on kitchen dispatch routes and user-scoped order ownership checks across API endpoints.
+
+---
+
+## Tech Stack
+
+| Layer | Technologies |
+|---|---|
+| **Core Backend** | Java 21, Spring Boot 4.1.2, Spring Data JPA, Spring Data MongoDB, Spring WebMVC, Thymeleaf |
+| **ML Microservice** | Python 3.11+, FastAPI, Uvicorn, scikit-learn (`TfidfVectorizer`, `RandomForestClassifier`), pandas, NumPy, joblib |
+| **Databases** | MySQL 8.0+ (transactional users, orders, order items), MongoDB / Atlas (dish catalog, reviews, clickstream logs) |
+| **Security & Auth** | Session-based RBAC (`AdminAuthInterceptor`), SHA-256 credential hashing, `X-Internal-Token` service-to-service auth |
+| **Build & Tooling** | Maven (`mvnw`), Git, Figma (UI wireframes) |
+
+---
+
+## Product Walkthrough
+
+### Customer Storefront & Personalized Recommendations
+| Storefront & Dish Browsing | ML Recommendation Carousel |
+|---|---|
+| ![Product Browsing](docs/screenshots/product-browsing.png) | ![Recommendation Carousel](docs/screenshots/recommendation-carousel.png) |
+
+| Cart & Retention Checkout | Live Order History Tracking |
+|---|---|
+| ![Cart](docs/screenshots/cart-checkout.png) | ![Order History](docs/screenshots/order-history.png) |
+
+### Kitchen Dispatch & Admin Analytics Studio
+| Live Revenue & Order Dispatch | Customer Churn Risk & Retention Triggers |
+|---|---|
+| ![Admin Dashboard](docs/screenshots/admin-dashboard.png) | ![Admin Churn Risk](docs/screenshots/admin-churn-risk.png) |
+
+| Menu Catalog Management | ML Model Validation & Clickstream Telemetry |
+|---|---|
+| ![Admin Catalog](docs/screenshots/admin-catalog.png) | ![Admin Model Metrics](docs/screenshots/admin-model-metrics.png) |
 ---
 
 ## Architecture Overview
@@ -9,7 +54,7 @@ Full-stack food ordering storefront, kitchen dispatch portal, and machine learni
 The system is split into two services communicating over REST:
 
 1. **Core Web Application (`backend-java`)**
-   - Built with Spring Boot 3 and Java 21, serving server-rendered Thymeleaf views (`index.html`, `admin.html`) and JSON REST endpoints (`/api/**`).
+   - Built with Spring Boot 4.1.2 and Java 21, serving server-rendered Thymeleaf views (`index.html`, `admin.html`) and JSON REST endpoints (`/api/**`).
    - **Role-Based Access Control**: `AdminAuthInterceptor` and `WebConfig` enforce `ROLE_ADMIN` authorization across `/admin/**` and `/api/portal/admin/**`.
    - **MySQL (`foodecommerce_db`)**: Stores transactional records—users (including city, preferred cuisine category, and registered device counts), orders, and order line items—via Spring Data JPA.
    - **MongoDB (`foodecommerce_nosql`)**: Stores the dynamic dish catalog (`products`), live customer ratings and reviews (`product_reviews`), and behavioral telemetry (`clickstream_logs`) via Spring Data MongoDB.
@@ -42,7 +87,7 @@ foodie-ecommerce/
 │   ├── schema.sql           # MySQL DDL table definitions
 │   └── mongodb_schema.js    # MongoDB $jsonSchema validators and collection indexes
 ├── docs/
-│   └── Capstone_Project_Report.md
+│   └── screenshots/         # UI & admin walkthrough captures
 ├── ml-microservice/
 │   ├── data/                # Clickstream and user metrics datasets
 │   ├── models/              # Serialized joblib models (recommender.joblib, churn_rf.joblib)
@@ -50,6 +95,7 @@ foodie-ecommerce/
 │   ├── app.py               # FastAPI server, live MongoDB sync, validation metrics, and inference routes
 │   ├── generate_data.py     # Synthetic dataset generator
 │   └── requirements.txt
+├── Capstone_Project_Report.md
 └── README.md
 ```
 
@@ -156,3 +202,11 @@ On Windows PowerShell, use `.\mvnw.cmd spring-boot:run`.
 - `GET /predict-churn/{user_id}` — Predict churn probability from stored user metrics
 - `POST /predict-churn/live` — Predict churn probability in real time from live behavioral features (`X-Internal-Token` required)
 - `POST /sync` — Hot-reload live MongoDB products and clickstream logs (`X-Internal-Token` required)
+---
+
+## What I'd Improve Next
+
+- **Containerized Cloud Deployment:** Package the Spring Boot app, FastAPI microservice, and MySQL into a multi-service `docker-compose.yml` and deploy a live public demo (Render / Railway + MongoDB Atlas) with seeded read-only demo accounts.
+- **Spring Security + BCrypt / JWT:** Migrate custom session interception and SHA-256 password hashing to Spring Security with BCrypt password encoding and CSRF protection.
+- **Asynchronous Event Streaming:** Replace synchronous `/sync` HTTP calls after checkout with a lightweight message broker (Redis Streams or RabbitMQ) so order placement never waits on ML catalog reloads.
+- **Automated Integration Test Suite:** Add JUnit 5 + Testcontainers (MySQL & MongoDB) and `pytest` API contract tests covering checkout, RBAC boundaries, and ML fallback behavior when the Python service is offline.
